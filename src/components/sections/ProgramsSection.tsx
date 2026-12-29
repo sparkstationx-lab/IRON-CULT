@@ -14,6 +14,9 @@ interface ProgramsSectionProps {
 
 export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
   const [selected, setSelected] = useState<ProgramItem | null>(null);
 
   useEffect(() => {
@@ -22,50 +25,72 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
 
     const mm = gsap.matchMedia();
 
-    // Desktop: Full-screen sticky card stack with scaling, 3D tilt, rotation, and depth dimming
+    // Desktop: Pinned full-viewport optical iris reveal transitioning across all 6 programs
     mm.add('(min-width: 1024px)', () => {
       const ctx = gsap.context(() => {
-        const cards = gsap.utils.toArray<HTMLElement>('.stack-card-inner');
-        const wrappers = gsap.utils.toArray<HTMLElement>('.stack-card-slot');
+        const layers = gsap.utils.toArray<HTMLElement>('.program-iris-layer');
 
-        cards.forEach((card, idx) => {
-          const img = card.querySelector('.stack-card-img');
-
-          // Inner photo subtle scroll zoom
-          if (img) {
-            gsap.fromTo(
-              img,
-              { scale: 1.18 },
-              {
-                scale: 1.0,
-                ease: 'none',
-                scrollTrigger: {
-                  trigger: wrappers[idx],
-                  start: 'top bottom',
-                  end: 'center center',
-                  scrub: true,
-                },
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: pinRef.current,
+            start: 'top top',
+            end: `+=${PROGRAMS.length * 72}%`,
+            pin: true,
+            scrub: 0.6,
+            onUpdate: (self) => {
+              if (progressRef.current) {
+                progressRef.current.style.transform = `scaleX(${Math.max(0.05, self.progress)})`;
               }
-            );
+              const idx = Math.min(
+                PROGRAMS.length - 1,
+                Math.floor(self.progress * PROGRAMS.length)
+              );
+              setActiveIdx(idx);
+            },
+          },
+        });
+
+        layers.forEach((layer, idx) => {
+          const img = layer.querySelector('img');
+          if (idx === 0) {
+            if (img) {
+              tl.fromTo(
+                img,
+                { scale: 1.16 },
+                { scale: 1.0, duration: 0.25, ease: 'none' },
+                0
+              );
+            }
+            return;
           }
 
-          // As next card rises over current card, scale/rotate/dim into depth
-          if (idx < cards.length - 1) {
-            const direction = idx % 2 === 0 ? -1 : 1;
-            gsap.to(card, {
-              scale: 0.9,
-              yPercent: -4,
-              rotateX: 4,
-              rotateZ: direction * 0.85,
-              filter: 'brightness(0.45)',
+          const stepStart = (idx - 0.14) / PROGRAMS.length;
+          const stepDur = 0.22;
+
+          // Circular camera-iris wipe expanding smoothly outward from the focal point
+          tl.fromTo(
+            layer,
+            { clipPath: 'circle(0% at 68% 50%)' },
+            {
+              clipPath: 'circle(125% at 68% 50%)',
+              duration: stepDur,
               ease: 'none',
-              scrollTrigger: {
-                trigger: wrappers[idx + 1],
-                start: 'top 92%',
-                end: 'top 12%',
-                scrub: 0.55,
+            },
+            stepStart
+          );
+
+          if (img) {
+            tl.fromTo(
+              img,
+              { scale: 1.24, filter: 'brightness(0.55)' },
+              {
+                scale: 1.02,
+                filter: 'brightness(0.88)',
+                duration: stepDur + 0.06,
+                ease: 'none',
               },
-            });
+              stepStart
+            );
           }
         });
       }, sectionRef);
@@ -73,24 +98,27 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
       return () => ctx.revert();
     });
 
-    // Mobile/tablet: smooth lighter stacked depth scaling
+    // Mobile/tablet: non-pinned scroll-scrubbed circular iris reveal per card
     mm.add('(max-width: 1023px)', () => {
       const ctx = gsap.context(() => {
-        const cards = gsap.utils.toArray<HTMLElement>('.stack-card-inner');
-        const wrappers = gsap.utils.toArray<HTMLElement>('.stack-card-slot');
-        cards.forEach((card, idx) => {
-          if (idx < cards.length - 1) {
-            gsap.to(card, {
-              scale: 0.94,
-              filter: 'brightness(0.62)',
-              ease: 'none',
-              scrollTrigger: {
-                trigger: wrappers[idx + 1],
-                start: 'top 85%',
-                end: 'top 18%',
-                scrub: true,
-              },
-            });
+        gsap.utils.toArray<HTMLElement>('.program-mobile-iris').forEach((card) => {
+          const media = card.querySelector('.program-mobile-media');
+          if (media) {
+            gsap.fromTo(
+              media,
+              { clipPath: 'circle(34% at 50% 50%)', scale: 0.96 },
+              {
+                clipPath: 'circle(100% at 50% 50%)',
+                scale: 1,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: card,
+                  start: 'top 88%',
+                  end: 'center 52%',
+                  scrub: true,
+                },
+              }
+            );
           }
         });
       }, sectionRef);
@@ -110,110 +138,211 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [selected]);
 
+  const activeProgram = PROGRAMS[activeIdx] ?? PROGRAMS[0];
+
   return (
-    <section
-      id="programs"
-      ref={sectionRef}
-      className="relative bg-[#0B0B0D] pt-24 pb-20 sm:pt-32 sm:pb-28"
-    >
-      {/* Section Header */}
-      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        <div className="flex flex-col justify-between gap-6 border-b border-white/10 pb-10 lg:flex-row lg:items-end">
+    <section id="programs" ref={sectionRef} className="relative bg-[#0B0B0D]">
+      {/* Desktop: Pinned Full-Viewport Optical Iris Stage */}
+      <div
+        ref={pinRef}
+        className="relative hidden min-h-[100svh] w-full flex-col justify-between overflow-hidden lg:flex"
+      >
+        {/* Full-Bleed Iris-Transitioning Background Stack */}
+        <div className="pointer-events-none absolute inset-0 z-0">
+          {PROGRAMS.map((program, idx) => (
+            <div
+              key={program.id}
+              className="program-iris-layer absolute inset-0 overflow-hidden will-change-[clip-path]"
+              style={{
+                zIndex: idx + 1,
+                clipPath:
+                  idx === 0
+                    ? 'circle(125% at 68% 50%)'
+                    : 'circle(0% at 68% 50%)',
+              }}
+            >
+              <SafeImage
+                src={program.image}
+                alt={program.title}
+                className={`h-full w-full object-cover will-change-transform ${program.imageClass}`}
+              />
+              {/* Measured atmospheric scrim keeping left index razor sharp */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-r from-[#080808]/95 via-[#080808]/72 to-[#080808]/32"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#080808]/92 via-transparent to-[#080808]/68"
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Top Bar Inside Pinned Stage */}
+        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] items-end justify-between px-12 pt-24">
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#C8FF00]">
               Training Programs
             </p>
-            <h2 className="font-display-cond mt-3 text-[clamp(2.8rem,5.4vw,5rem)] uppercase text-[#F4F4F0] [text-wrap:balance]">
+            <h2 className="font-display-cond mt-2 text-5xl uppercase text-[#F4F4F0] xl:text-6xl">
               Built For Specific Outcomes.
             </h2>
           </div>
-          <p className="max-w-md text-sm leading-relaxed text-[#9A9AA2] sm:text-base">
-            Scroll through all six disciplines stacked in full scale. Select any card to open the
-            weekly training split and trial booking sheet.
-          </p>
+
+          <div className="flex flex-col items-end gap-2">
+            <span className="font-mono text-sm tabular-nums text-[#F4F4F0]">
+              <span className="text-[#C8FF00]">0{activeIdx + 1}</span>
+              <span className="mx-2 text-white/30">/</span>
+              <span className="text-white/50">0{PROGRAMS.length}</span>
+            </span>
+            <div className="h-[1.5px] w-40 bg-white/15">
+              <div
+                ref={progressRef}
+                className="h-full origin-left bg-[#C8FF00] will-change-transform"
+                style={{ transform: 'scaleX(0.16)' }}
+              />
+            </div>
+          </div>
         </div>
-      </div>
 
-      {/* Stacked Depth Card Deck */}
-      <div className="mx-auto mt-10 max-w-[1440px] px-4 sm:px-8 lg:px-12">
-        {PROGRAMS.map((program, idx) => (
-          <div
-            key={program.id}
-            className="stack-card-slot sticky top-[76px] mb-10 sm:top-[84px] lg:top-[88px] lg:mb-16 last:mb-0"
-            style={{
-              zIndex: idx + 1,
-              perspective: '1200px',
-            }}
-          >
-            <article
-              data-cursor="VIEW"
-              onClick={() => setSelected(program)}
-              className="stack-card-inner group relative h-[70svh] min-h-[420px] max-h-[680px] w-full origin-top cursor-pointer overflow-hidden border border-white/12 bg-[#111113] shadow-[0_-24px_60px_rgba(0,0,0,0.65)] will-change-transform lg:h-[78svh] lg:max-h-[760px]"
-            >
-              <button
-                type="button"
-                onClick={() => setSelected(program)}
-                className="relative block h-full w-full text-left focus-visible:outline-none"
-                aria-label={`Inspect ${program.title} program`}
-              >
-                {/* Full-bleed Photo with inner scroll scale */}
-                <div className="absolute inset-0 overflow-hidden">
-                  <SafeImage
-                    src={program.image}
-                    alt={program.title}
-                    className={`stack-card-img h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 will-change-transform ${program.imageClass}`}
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#080808]/95 via-[#080808]/45 to-[#080808]/25"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-r from-[#080808]/75 via-transparent to-transparent"
-                  />
-                </div>
-
-                {/* Card Copy Layer */}
-                <div className="relative z-10 flex h-full flex-col justify-between p-6 sm:p-10 lg:p-14">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums text-[#C8FF00]">
-                      <span>{program.index} / 0{PROGRAMS.length}</span>
-                      <span aria-hidden="true" className="text-white/30">·</span>
-                      <span className="text-white/80">{program.duration}</span>
-                      <span aria-hidden="true" className="text-white/30">·</span>
-                      <span className="text-white/80">{program.intensity} Intensity</span>
-                    </div>
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-white/25 text-[#F4F4F0] transition-[background-color,color,border-color,transform] duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:border-[#C8FF00] group-hover:bg-[#C8FF00] group-hover:text-[#080808]">
-                      <ArrowUpRight className="h-5 w-5" />
+        {/* Main Split Interactive Stage */}
+        <div className="relative z-10 mx-auto grid w-full max-w-[1440px] grid-cols-12 items-end gap-12 px-12 pb-16">
+          {/* Left: Monumental Program Selector Rail */}
+          <div className="col-span-6 divide-y divide-white/12 border-t border-b border-white/12">
+            {PROGRAMS.map((program, idx) => {
+              const isCurrent = idx === activeIdx;
+              return (
+                <button
+                  key={program.id}
+                  type="button"
+                  data-cursor="VIEW"
+                  onClick={() => setSelected(program)}
+                  className="group flex w-full items-center justify-between gap-6 py-4 text-left transition-colors focus-visible:outline-none"
+                >
+                  <div className="flex items-baseline gap-5">
+                    <span
+                      className={`font-mono text-xs tabular-nums transition-colors duration-300 ${
+                        isCurrent ? 'text-[#C8FF00]' : 'text-white/35 group-hover:text-white/70'
+                      }`}
+                    >
+                      {program.index}
+                    </span>
+                    <span
+                      className={`font-display-cond text-3xl uppercase transition-[color,transform] duration-300 xl:text-4xl ${
+                        isCurrent
+                          ? 'translate-x-2 text-[#F4F4F0]'
+                          : 'text-white/38 group-hover:translate-x-1 group-hover:text-white/80'
+                      }`}
+                    >
+                      {program.title}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
-                    <div className="lg:col-span-8">
-                      <p className="text-xs font-medium uppercase tracking-[0.12em] text-white/70 sm:text-sm">
-                        {program.subtitle}
-                      </p>
-                      <h3 className="font-display-cond mt-2 text-[clamp(2.8rem,6.4vw,6.2rem)] uppercase leading-[0.88] text-[#F4F4F0]">
-                        {program.title}
-                      </h3>
-                      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#D0D0D8] sm:text-base lg:text-lg">
-                        {program.description}
-                      </p>
-                    </div>
-
-                    <div className="hidden border-t border-white/15 pt-4 text-right lg:col-span-4 lg:block">
-                      <p className="text-xs text-white/50">Weekly Cadence</p>
-                      <p className="mt-1 font-mono text-sm tabular-nums text-[#F4F4F0]">
-                        {program.frequency}
-                      </p>
-                      <p className="mt-3 text-xs text-[#C8FF00]">Click to inspect details →</p>
-                    </div>
-                  </div>
-                </div>
-              </button>
-            </article>
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center border transition-[background-color,color,border-color,opacity] duration-300 ${
+                      isCurrent
+                        ? 'border-[#C8FF00] bg-[#C8FF00] text-[#080808] opacity-100'
+                        : 'border-white/15 text-white/60 opacity-0 group-hover:opacity-100'
+                    }`}
+                  >
+                    <ArrowUpRight className="h-4 w-4" />
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        ))}
+
+          {/* Right: Active Discipline Dossier */}
+          <div className="col-span-6 flex justify-end">
+            <div className="w-full max-w-md border border-white/14 bg-[#0B0B0D]/72 p-7 backdrop-blur-md">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeProgram.id}
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  <p className="font-mono text-xs tabular-nums text-[#C8FF00]">
+                    {activeProgram.index} · {activeProgram.duration} · {activeProgram.intensity} Intensity
+                  </p>
+                  <h3 className="font-display-cond mt-2 text-4xl uppercase text-[#F4F4F0]">
+                    {activeProgram.title}
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-[#C8C8CF]">
+                    {activeProgram.description}
+                  </p>
+                  <p className="mt-4 border-t border-white/10 pt-3 text-xs text-white/65">
+                    Weekly Cadence: <span className="font-mono text-[#F4F4F0]">{activeProgram.frequency}</span>
+                  </p>
+                  <button
+                    type="button"
+                    data-cursor="OPEN"
+                    onClick={() => setSelected(activeProgram)}
+                    className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#C8FF00] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-[#080808] transition-colors hover:bg-[#d8ff40]"
+                  >
+                    <span>Inspect Program</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile & Tablet: Scroll-Scrubbed Radial Iris Cards */}
+      <div className="mx-auto max-w-[1440px] px-5 py-24 sm:px-8 lg:hidden">
+        <div className="border-b border-white/10 pb-8">
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#C8FF00]">
+            Training Programs
+          </p>
+          <h2 className="font-display-cond mt-3 text-5xl uppercase text-[#F4F4F0]">
+            Built For Specific Outcomes.
+          </h2>
+        </div>
+
+        <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2">
+          {PROGRAMS.map((program) => (
+            <button
+              key={program.id}
+              type="button"
+              onClick={() => setSelected(program)}
+              className="program-mobile-iris group flex flex-col overflow-hidden border border-white/10 bg-[#111113] text-left"
+            >
+              <div className="program-mobile-media relative aspect-[4/3] w-full overflow-hidden will-change-[clip-path,transform]">
+                <SafeImage
+                  src={program.image}
+                  alt={program.title}
+                  className={`h-full w-full object-cover ${program.imageClass}`}
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#111113] via-[#111113]/25 to-transparent"
+                />
+                <span className="absolute left-4 top-4 font-mono text-xs tabular-nums text-[#C8FF00]">
+                  {program.index} · {program.duration}
+                </span>
+              </div>
+
+              <div className="flex flex-1 flex-col justify-between p-5">
+                <div>
+                  <h3 className="font-display-cond text-3xl uppercase text-[#F4F4F0]">
+                    {program.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#A8A8B2]">
+                    {program.description}
+                  </p>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3 text-xs text-[#C8FF00]">
+                  <span>{program.frequency}</span>
+                  <ArrowUpRight className="h-4 w-4" />
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Program Detail Drawer */}
