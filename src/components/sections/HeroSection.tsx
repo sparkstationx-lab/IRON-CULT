@@ -145,7 +145,7 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
       id="hero"
       ref={sectionRef}
       onMouseMove={handleMouseMove}
-      className="relative flex min-h-[100svh] w-full flex-col justify-end overflow-x-clip overflow-y-hidden bg-[#080808] pt-20 pb-8 sm:pt-24 sm:pb-14"
+      className="relative flex min-h-[100svh] w-full flex-col justify-center overflow-x-clip overflow-y-hidden bg-[#080808] pt-24 pb-20 sm:pt-28 sm:pb-24"
     >
       {/* Clipped shutter frame */}
       <div
@@ -154,19 +154,19 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
       >
         <div ref={bgLayerRef} className="gpu-layer h-full w-full">
           <SafeImage
-            src={IMAGES.heroLift}
-            alt="Athlete lifting a heavy chalked Olympic barbell inside IRON CULT"
+            src={IMAGES.strengthFloor}
+            alt="IRON CULT architectural dark luxury strength training floor"
             priority
-            className="h-full w-full object-cover object-[52%_28%] contrast-[1.1]"
+            className="h-full w-full object-cover object-center contrast-[1.12]"
           />
         </div>
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/45 to-[#080808]/40"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(8,8,8,0.52)_0%,rgba(8,8,8,0.78)_68%,#080808_100%)]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#080808]/88 via-[#080808]/32 to-transparent"
+          className="absolute inset-0 bg-gradient-to-t from-[#080808] via-transparent to-[#080808]/55"
         />
       </div>
 
@@ -186,21 +186,21 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
       {/* Main Content Foreground */}
       <div
         ref={contentRef}
-        className="gpu-layer relative z-10 mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12"
+        className="gpu-layer relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-5 sm:px-8 lg:px-12"
       >
-        <div className="max-w-5xl">
-          <p className="hero-fade mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#C8FF00] sm:mb-4 sm:text-xs sm:tracking-[0.14em]">
+        <div className="mx-auto flex w-full max-w-5xl flex-col items-center text-center">
+          <p className="hero-fade mb-3 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#C8FF00] sm:mb-4 sm:text-xs sm:tracking-[0.14em]">
             <span>Private Strength Sanctuary</span>
             <span aria-hidden="true" className="text-white/30">·</span>
             <span className="text-white/75">Bengaluru & Mumbai</span>
           </p>
 
-          <h1 className="font-display-cond overflow-hidden text-[clamp(3.6rem,16vw,11rem)] uppercase leading-[0.85] tracking-[-0.02em] text-[#F4F4F0] sm:text-[clamp(4.4rem,12.2vw,11rem)]">
+          <h1 className="font-display-cond overflow-hidden text-center text-[clamp(3.6rem,16vw,11rem)] uppercase leading-[0.85] tracking-[-0.02em] text-[#F4F4F0] sm:text-[clamp(4.4rem,12.2vw,11rem)]">
             {HEADLINE_LINES.map((line, lineIdx) => (
               <span
                 key={line}
                 ref={lineIdx === 0 ? line0Ref : line1Ref}
-                className="gpu-layer block overflow-hidden pb-1"
+                className="gpu-layer block overflow-hidden pb-1 text-center"
               >
                 {line.split('').map((char, charIdx) => (
                   <span
@@ -216,12 +216,12 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
             ))}
           </h1>
 
-          <p className="hero-fade mt-4 max-w-xl text-sm leading-relaxed text-[#C8C8CF] sm:mt-7 sm:text-xl">
+          <p className="hero-fade mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#C8C8CF] sm:mt-7 sm:text-xl">
             Your limits are just the beginning. Precision barbell coaching, architectural
             iron floors, and contrast recovery built for relentless progress.
           </p>
 
-          <div className="hero-fade mt-7 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+          <div className="hero-fade mt-7 flex w-full flex-col items-center justify-center gap-3 sm:mt-10 sm:w-auto sm:flex-row sm:flex-wrap sm:gap-4">
             <MagneticButton
               variant="primary"
               size="lg"
@@ -245,7 +245,7 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
         </div>
 
         {/* Quiet Editorial Bottom Anchor Strip */}
-        <div className="hero-fade mt-10 flex flex-col justify-between gap-3 border-t border-white/12 pt-4 text-[11px] text-white/60 sm:mt-20 sm:flex-row sm:items-center sm:pt-5 sm:text-xs">
+        <div className="hero-fade mt-12 flex w-full flex-col justify-between gap-3 border-t border-white/12 pt-4 text-[11px] text-white/60 sm:absolute sm:inset-x-0 sm:bottom-6 sm:mx-auto sm:mt-0 sm:max-w-[1440px] sm:flex-row sm:items-center sm:px-8 sm:pt-5 sm:text-xs lg:px-12">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 sm:gap-x-3">
             <span className="text-[#F4F4F0]">Calibrated Steel</span>
             <span aria-hidden="true" className="text-white/25">·</span>
