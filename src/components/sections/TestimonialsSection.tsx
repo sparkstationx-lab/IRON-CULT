@@ -34,14 +34,12 @@ export function TestimonialsSection() {
 
     const mm = gsap.matchMedia();
 
-    // Desktop: Scroll-linked horizontal storytelling glide across the track
+    // Desktop: Horizontal scroll-linked storytelling drift
     mm.add('(min-width: 1024px)', () => {
       const ctx = gsap.context(() => {
-        const drift = scrollDriftRef.current;
-        if (!drift) return;
-
+        if (!scrollDriftRef.current) return;
         gsap.fromTo(
-          drift,
+          scrollDriftRef.current,
           { xPercent: 4 },
           {
             xPercent: -26,
@@ -77,6 +75,34 @@ export function TestimonialsSection() {
       return () => ctx.revert();
     });
 
+    // Mobile/tablet: Lighter scroll-linked drift & live progress line without fighting touch swipe
+    mm.add('(max-width: 1023px)', () => {
+      const ctx = gsap.context(() => {
+        if (!scrollDriftRef.current) return;
+        gsap.fromTo(
+          scrollDriftRef.current,
+          { xPercent: 3 },
+          {
+            xPercent: -8,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top 88%',
+              end: 'bottom 20%',
+              scrub: 0.5,
+              onUpdate: (self) => {
+                if (progressRef.current) {
+                  progressRef.current.style.transform = `scaleX(${Math.max(0.12, self.progress)})`;
+                }
+              },
+            },
+          }
+        );
+      }, sectionRef);
+
+      return () => ctx.revert();
+    });
+
     return () => mm.revert();
   }, []);
 
@@ -90,15 +116,15 @@ export function TestimonialsSection() {
   return (
     <section
       ref={sectionRef}
-      className="relative overflow-hidden bg-[#080808] py-24 sm:py-32"
+      className="relative overflow-x-clip bg-[#080808] py-20 sm:py-28 lg:py-32"
     >
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        <div className="flex flex-col justify-between gap-6 border-b border-white/10 pb-8 sm:flex-row sm:items-end">
+        <div className="flex flex-col justify-between gap-5 border-b border-white/10 pb-8 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#C8FF00]">
               Member Voices
             </p>
-            <h2 className="font-display-cond mt-3 text-[clamp(2.6rem,5vw,4.6rem)] uppercase text-[#F4F4F0]">
+            <h2 className="font-display-cond mt-3 text-[clamp(2.4rem,10vw,4.6rem)] uppercase text-[#F4F4F0] sm:text-[clamp(2.6rem,5vw,4.6rem)]">
               Earned On The Floor.
             </h2>
           </div>
@@ -128,35 +154,40 @@ export function TestimonialsSection() {
           </div>
         </div>
 
-        {/* Continuous horizontal scroll progress line */}
         <div className="mt-4 h-[1.5px] w-full bg-white/[0.08]">
           <div
             ref={progressRef}
-            className="h-full origin-left bg-[#C8FF00] will-change-transform"
+            className="gpu-layer h-full origin-left bg-[#C8FF00]"
             style={{ transform: 'scaleX(0.2)' }}
           />
         </div>
       </div>
 
-      {/* Scroll-Linked Outer Glide + Draggable Inner Track */}
-      <div ref={railOuterRef} className="mt-12 overflow-hidden px-5 sm:px-8 lg:px-12" data-cursor="DRAG">
-        <div ref={scrollDriftRef} className="will-change-transform">
+      {/* Scroll-Linked Outer Glide + Direction-Locked Draggable Track */}
+      <div
+        ref={railOuterRef}
+        className="mt-10 overflow-hidden px-5 sm:mt-12 sm:px-8 lg:px-12"
+        data-cursor="DRAG"
+      >
+        <div ref={scrollDriftRef} className="gpu-layer">
           <motion.div
             ref={dragInnerRef}
             drag="x"
+            dragDirectionLock
             dragConstraints={{ left: -dragLimit, right: 0 }}
             dragElastic={0.08}
             animate={{ x: targetOffset }}
             transition={{ type: 'spring', stiffness: 210, damping: 32, mass: 0.9 }}
-            className="flex cursor-grab gap-6 active:cursor-grabbing"
+            style={{ touchAction: 'pan-y' }}
+            className="flex cursor-grab gap-4 active:cursor-grabbing sm:gap-6"
           >
             {TESTIMONIALS.map((item) => (
               <article
                 key={item.id}
-                className="testimonial-card-shell flex w-[85vw] shrink-0 flex-col justify-between border border-white/[0.1] bg-[#101012] p-7 sm:w-[440px] sm:p-8"
+                className="testimonial-card-shell flex w-[82vw] max-w-[360px] shrink-0 flex-col justify-between border border-white/[0.1] bg-[#101012] p-6 sm:w-[440px] sm:max-w-none sm:p-8"
               >
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <div
                       className="flex items-center gap-1"
                       aria-label={`${item.rating} out of 5 stars`}
@@ -173,22 +204,22 @@ export function TestimonialsSection() {
                     </span>
                   </div>
 
-                  <blockquote className="mt-6 text-base leading-relaxed text-[#E4E4EA]">
+                  <blockquote className="mt-5 text-sm leading-relaxed text-[#E4E4EA] sm:mt-6 sm:text-base">
                     &ldquo;{item.quote}&rdquo;
                   </blockquote>
                 </div>
 
-                <div className="mt-8 flex items-center gap-4 border-t border-white/[0.08] pt-5">
-                  <div className="h-12 w-12 shrink-0 overflow-hidden bg-[#18181B]">
+                <div className="mt-6 flex items-center gap-3.5 border-t border-white/[0.08] pt-4 sm:mt-8 sm:gap-4 sm:pt-5">
+                  <div className="h-11 w-11 shrink-0 overflow-hidden bg-[#18181B] sm:h-12 sm:w-12">
                     <SafeImage
                       src={item.image}
                       alt={item.name}
                       className={`h-full w-full object-cover ${item.imageClass}`}
                     />
                   </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#F4F4F0]">{item.name}</h3>
-                    <p className="mt-0.5 text-xs text-[#9A9AA2]">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-semibold text-[#F4F4F0]">{item.name}</h3>
+                    <p className="mt-0.5 truncate text-xs text-[#9A9AA2]">
                       {item.role} · {item.location}
                     </p>
                   </div>

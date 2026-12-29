@@ -28,16 +28,19 @@ export default function App() {
   const [selectedPlan, setSelectedPlan] = useState('PRO');
   const [modalContext, setModalContext] = useState<string | undefined>(undefined);
 
-  // Sync Lenis smooth scroll seamlessly with GSAP ScrollTrigger
+  // Sync Lenis smooth scroll seamlessly with GSAP ScrollTrigger without hijacking native touch
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
+    ScrollTrigger.config({ ignoreMobileResize: true });
+
     const lenis = new Lenis({
-      duration: 1.15,
+      duration: 1.05,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      touchMultiplier: 1.6,
+      syncTouch: false, // Preserves native iOS & Android momentum scrolling
+      touchMultiplier: 1.2,
     });
     lenisRef.current = lenis;
 
@@ -49,16 +52,29 @@ export default function App() {
     gsap.ticker.add(onTick);
     gsap.ticker.lagSmoothing(0);
 
+    let lastWidth = window.innerWidth;
     const refreshAll = () => ScrollTrigger.refresh();
+    const handleWidthResize = () => {
+      // Ignore vertical URL-bar height changes on mobile to prevent scroll jumps
+      if (window.innerWidth !== lastWidth) {
+        lastWidth = window.innerWidth;
+        ScrollTrigger.refresh();
+      }
+    };
+
     window.addEventListener('load', refreshAll);
+    window.addEventListener('orientationchange', refreshAll);
+    window.addEventListener('resize', handleWidthResize, { passive: true });
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(refreshAll);
     }
-    const timer = window.setTimeout(refreshAll, 600);
+    const timer = window.setTimeout(refreshAll, 500);
 
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('load', refreshAll);
+      window.removeEventListener('orientationchange', refreshAll);
+      window.removeEventListener('resize', handleWidthResize);
       gsap.ticker.remove(onTick);
       lenis.destroy();
       lenisRef.current = null;

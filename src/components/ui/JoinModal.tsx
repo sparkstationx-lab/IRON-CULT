@@ -81,7 +81,7 @@ export function JoinModal({ open, initialPlan = 'PRO', contextLabel, onClose }: 
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
             transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full max-w-lg border border-white/12 bg-[#0F0F12] p-6 sm:p-8"
+            className="relative z-10 max-h-[92svh] w-full max-w-lg overflow-y-auto border border-white/12 bg-[#0F0F12] p-5 sm:p-8"
           >
             <button
               type="button"

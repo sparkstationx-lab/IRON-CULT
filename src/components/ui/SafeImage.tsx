@@ -7,6 +7,7 @@ interface SafeImageProps {
   className?: string;
   fallbackTitle?: string;
   loading?: 'eager' | 'lazy';
+  priority?: boolean;
 }
 
 export function SafeImage({
@@ -15,6 +16,7 @@ export function SafeImage({
   className = '',
   fallbackTitle = 'IRON CULT',
   loading = 'lazy',
+  priority = false,
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
 
@@ -37,7 +39,10 @@ export function SafeImage({
     <img
       src={src}
       alt={alt}
-      loading={loading}
+      loading={priority ? 'eager' : loading}
+      decoding={priority ? 'sync' : 'async'}
+      fetchPriority={priority ? 'high' : 'auto'}
+      draggable={false}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}

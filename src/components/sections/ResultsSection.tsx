@@ -15,11 +15,11 @@ function TransformationWipeCard({
   story: TransformationStory;
   scrollWipeRef: (el: HTMLDivElement | null) => void;
 }) {
-  // Interactive wipe percent (0 = all before, 100 = all after)
   const [wipePct, setWipePct] = useState(100);
   const [manualOverride, setManualOverride] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
-  const draggingRef = useRef(false);
+  const startPointRef = useRef<{ x: number; y: number } | null>(null);
+  const draggingHorizontalRef = useRef(false);
 
   const showAfterStats = wipePct >= 50;
   const activeStats = showAfterStats ? story.afterStats : story.beforeStats;
@@ -34,8 +34,8 @@ function TransformationWipeCard({
   };
 
   return (
-    <article className="result-card flex flex-col border border-white/[0.09] bg-[#101012]">
-      {/* Dual-Layer Wipe Comparison Frame */}
+    <article className="result-card gpu-layer flex flex-col border border-white/[0.09] bg-[#101012]">
+      {/* touch-pan-y prevents vertical scroll locking on iOS & Android while allowing horizontal wipe */}
       <div
         ref={(el) => {
           frameRef.current = el;
@@ -43,31 +43,46 @@ function TransformationWipeCard({
         }}
         data-cursor="WIPE"
         onPointerDown={(e) => {
-          draggingRef.current = true;
-          updateFromClientX(e.clientX);
+          startPointRef.current = { x: e.clientX, y: e.clientY };
+          draggingHorizontalRef.current = e.pointerType === 'mouse';
+          if (e.pointerType === 'mouse') {
+            updateFromClientX(e.clientX);
+          }
         }}
         onPointerMove={(e) => {
-          if (!draggingRef.current) return;
-          updateFromClientX(e.clientX);
+          if (!startPointRef.current) return;
+          const dx = Math.abs(e.clientX - startPointRef.current.x);
+          const dy = Math.abs(e.clientY - startPointRef.current.y);
+          // Lock horizontal wipe only when gesture is unmistakably horizontal
+          if (!draggingHorizontalRef.current && dx > 8 && dx > dy * 1.25) {
+            draggingHorizontalRef.current = true;
+          }
+          if (draggingHorizontalRef.current) {
+            updateFromClientX(e.clientX);
+          }
         }}
         onPointerUp={() => {
-          draggingRef.current = false;
+          startPointRef.current = null;
+          draggingHorizontalRef.current = false;
+        }}
+        onPointerCancel={() => {
+          startPointRef.current = null;
+          draggingHorizontalRef.current = false;
         }}
         onPointerLeave={() => {
-          draggingRef.current = false;
+          startPointRef.current = null;
+          draggingHorizontalRef.current = false;
         }}
-        className="relative aspect-[4/3] w-full cursor-ew-resize touch-none select-none overflow-hidden bg-[#0c0c0e]"
+        className="relative aspect-[4/3] w-full cursor-ew-resize touch-pan-y select-none overflow-hidden bg-[#0c0c0e]"
       >
-        {/* Base Layer: Baseline (Before) */}
         <SafeImage
           src={story.image}
           alt={`${story.name} baseline`}
           className={`h-full w-full object-cover ${story.beforeImageClass}`}
         />
 
-        {/* Top Layer: After Result clipped horizontally */}
         <div
-          className="after-wipe-layer absolute inset-0 overflow-hidden will-change-[clip-path]"
+          className="after-wipe-layer gpu-layer absolute inset-0 overflow-hidden"
           style={
             manualOverride
               ? { clipPath: `inset(0% ${100 - wipePct}% 0% 0%)` }
@@ -81,7 +96,6 @@ function TransformationWipeCard({
           />
         </div>
 
-        {/* Crisp Divider Line */}
         <div
           aria-hidden="true"
           className="wipe-divider pointer-events-none absolute inset-y-0 z-10 w-[1.5px] bg-[#C8FF00]"
@@ -97,9 +111,8 @@ function TransformationWipeCard({
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101012] via-[#101012]/18 to-transparent"
         />
 
-        {/* Interactive Baseline / After Buttons */}
         <div
-          className="absolute left-4 top-4 z-20 inline-flex items-center border border-white/15 bg-[#080808]/85 p-0.5 backdrop-blur-sm"
+          className="absolute left-3.5 top-3.5 z-20 inline-flex items-center border border-white/15 bg-[#080808]/85 p-0.5 backdrop-blur-sm sm:left-4 sm:top-4"
           role="group"
           aria-label={`View ${story.name} baseline or result`}
           onPointerDown={(e) => e.stopPropagation()}
@@ -110,7 +123,7 @@ function TransformationWipeCard({
               setManualOverride(true);
               setWipePct(0);
             }}
-            className={`px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.08em] transition-colors ${
+            className={`min-h-[34px] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.08em] transition-colors ${
               !showAfterStats
                 ? 'bg-white/20 text-[#F4F4F0]'
                 : 'text-white/55 hover:text-white/85'
@@ -124,7 +137,7 @@ function TransformationWipeCard({
               setManualOverride(true);
               setWipePct(100);
             }}
-            className={`px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors ${
+            className={`min-h-[34px] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors ${
               showAfterStats
                 ? 'bg-[#C8FF00] text-[#080808]'
                 : 'text-white/55 hover:text-white/85'
@@ -134,27 +147,26 @@ function TransformationWipeCard({
           </button>
         </div>
 
-        <div className="pointer-events-none absolute bottom-4 left-5 right-5 z-10 flex items-baseline justify-between gap-2">
+        <div className="pointer-events-none absolute bottom-3.5 left-4 right-4 z-10 flex items-baseline justify-between gap-2 sm:bottom-4 sm:left-5 sm:right-5">
           <div>
-            <h3 className="font-display-cond text-3xl uppercase text-[#F4F4F0]">
+            <h3 className="font-display-cond text-2xl uppercase text-[#F4F4F0] sm:text-3xl">
               {story.name}, {story.age}
             </h3>
-            <p className="text-xs text-white/65">
+            <p className="text-[11px] text-white/65 sm:text-xs">
               {story.city} · {story.program}
             </p>
           </div>
           <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#C8FF00]">
-            Drag wipe
+            Wipe
           </span>
         </div>
       </div>
 
-      {/* Metrics & Quote Body */}
-      <div className="flex flex-1 flex-col justify-between p-6">
+      <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
         <div>
           <p className="font-mono text-xs tabular-nums text-[#C8FF00]">{story.deltaHeadline}</p>
 
-          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-y border-white/[0.08] py-4">
+          <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 border-y border-white/[0.08] py-4 sm:gap-x-6">
             {[
               ['Weight', activeStats.weight],
               ['Body Fat', activeStats.bodyFat],
@@ -176,12 +188,12 @@ function TransformationWipeCard({
             ))}
           </dl>
 
-          <blockquote className="mt-5 text-sm leading-relaxed text-[#B4B4BE]">
+          <blockquote className="mt-4 text-sm leading-relaxed text-[#B4B4BE] sm:mt-5">
             &ldquo;{story.quote}&rdquo;
           </blockquote>
         </div>
 
-        <p className="mt-5 text-xs text-white/45">{story.summary}</p>
+        <p className="mt-4 text-xs text-white/45 sm:mt-5">{story.summary}</p>
       </div>
     </article>
   );
@@ -196,21 +208,20 @@ export function ResultsSection() {
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
-      // Staggered card elevation entrance
       gsap.from('.result-card', {
-        y: 52,
+        y: 44,
         opacity: 0,
-        duration: 0.85,
-        stagger: 0.14,
+        duration: 0.78,
+        stagger: 0.12,
         ease: 'power3.out',
         scrollTrigger: {
           trigger: '.results-grid',
-          start: 'top 80%',
+          start: 'top 84%',
           once: true,
         },
       });
 
-      // Scroll-scrubbed Before → After curtain wipe on each card
+      // Scroll-scrubbed Before -> After curtain wipe on both desktop & mobile
       frameRefs.current.forEach((frame, idx) => {
         if (!frame) return;
         const afterLayer = frame.querySelector('.after-wipe-layer');
@@ -220,9 +231,9 @@ export function ResultsSection() {
         const wipeTl = gsap.timeline({
           scrollTrigger: {
             trigger: frame,
-            start: 'top 82%',
-            end: 'center 42%',
-            scrub: 0.6,
+            start: 'top 86%',
+            end: 'center 46%',
+            scrub: 0.5,
           },
         });
 
@@ -240,7 +251,6 @@ export function ResultsSection() {
         );
       });
 
-      // Animated aggregate stats
       const statEls = sectionRef.current?.querySelectorAll('[data-res-stat]');
       statEls?.forEach((node) => {
         const el = node as HTMLElement;
@@ -252,11 +262,11 @@ export function ResultsSection() {
 
         gsap.to(obj, {
           val: target,
-          duration: 1.6,
+          duration: 1.5,
           ease: 'power2.out',
           scrollTrigger: {
             trigger: el,
-            start: 'top 88%',
+            start: 'top 90%',
             once: true,
           },
           onUpdate: () => {
@@ -273,19 +283,19 @@ export function ResultsSection() {
     <section
       id="results"
       ref={sectionRef}
-      className="relative bg-[#0B0B0D] py-24 sm:py-32"
+      className="relative overflow-x-clip bg-[#0B0B0D] py-20 sm:py-28 lg:py-32"
     >
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        <div className="flex flex-col justify-between gap-6 border-b border-white/10 pb-10 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-6 border-b border-white/10 pb-8 sm:pb-10 lg:flex-row lg:items-end">
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#C8FF00]">
               Documented Transformations
             </p>
-            <h2 className="font-display-cond mt-3 text-[clamp(2.8rem,5.2vw,4.8rem)] uppercase text-[#F4F4F0] [text-wrap:balance]">
+            <h2 className="font-display-cond mt-3 text-[clamp(2.5rem,10vw,4.8rem)] uppercase text-[#F4F4F0] [text-wrap:balance] sm:text-[clamp(2.8rem,5.2vw,4.8rem)]">
               Proof Is In The Progress.
             </h2>
           </div>
-          <div className="grid grid-cols-3 gap-8 border-t border-white/10 pt-5 lg:border-t-0 lg:pt-0">
+          <div className="grid grid-cols-3 gap-4 border-t border-white/10 pt-5 sm:gap-8 lg:border-t-0 lg:pt-0">
             <div>
               <p
                 data-res-stat
@@ -293,11 +303,11 @@ export function ResultsSection() {
                 data-res-prefix="−"
                 data-res-suffix=" kg"
                 data-res-decimals="1"
-                className="font-display-cond text-3xl tabular-nums text-[#F4F4F0] sm:text-4xl"
+                className="font-display-cond text-2xl tabular-nums text-[#F4F4F0] sm:text-4xl"
               >
                 −11.4 kg
               </p>
-              <p className="mt-1 text-[11px] text-[#9A9AA2]">Avg. 16-wk fat loss</p>
+              <p className="mt-1 text-[10px] text-[#9A9AA2] sm:text-[11px]">Avg. 16-wk loss</p>
             </div>
             <div>
               <p
@@ -305,27 +315,27 @@ export function ResultsSection() {
                 data-res-target="38"
                 data-res-prefix="+"
                 data-res-suffix="%"
-                className="font-display-cond text-3xl tabular-nums text-[#C8FF00] sm:text-4xl"
+                className="font-display-cond text-2xl tabular-nums text-[#C8FF00] sm:text-4xl"
               >
                 +38%
               </p>
-              <p className="mt-1 text-[11px] text-[#9A9AA2]">Strength index gain</p>
+              <p className="mt-1 text-[10px] text-[#9A9AA2] sm:text-[11px]">Strength gain</p>
             </div>
             <div>
               <p
                 data-res-stat
                 data-res-target="420"
                 data-res-suffix="+"
-                className="font-display-cond text-3xl tabular-nums text-[#F4F4F0] sm:text-4xl"
+                className="font-display-cond text-2xl tabular-nums text-[#F4F4F0] sm:text-4xl"
               >
                 420+
               </p>
-              <p className="mt-1 text-[11px] text-[#9A9AA2]">Tracked cohorts</p>
+              <p className="mt-1 text-[10px] text-[#9A9AA2] sm:text-[11px]">Tracked cohorts</p>
             </div>
           </div>
         </div>
 
-        <div className="results-grid mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="results-grid mt-10 grid grid-cols-1 gap-6 sm:mt-12 md:grid-cols-2 lg:grid-cols-3">
           {TRANSFORMATIONS.map((story, idx) => (
             <TransformationWipeCard
               key={story.id}

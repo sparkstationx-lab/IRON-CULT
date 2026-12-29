@@ -68,32 +68,66 @@ export function FinalCtaSection({ onJoinMovement }: FinalCtaSectionProps) {
       return () => ctx.revert();
     });
 
-    // Mobile/tablet: non-pinned zoom-in reveal
+    // Mobile/tablet: Non-pinned scrubbed aperture clip-path + background zoom-in + masked line reveals
     mm.add('(max-width: 1023px)', () => {
       const ctx = gsap.context(() => {
         gsap.fromTo(
+          apertureRef.current,
+          { clipPath: 'inset(10% 8% 10% 8%)' },
+          {
+            clipPath: 'inset(0% 0% 0% 0%)',
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top 85%',
+              end: 'center 50%',
+              scrub: 0.5,
+            },
+          }
+        );
+
+        gsap.fromTo(
           bgRef.current,
-          { scale: 1.0 },
+          { scale: 1.0, filter: 'brightness(0.36)' },
           {
             scale: 1.22,
+            filter: 'brightness(0.56)',
             ease: 'none',
             scrollTrigger: {
               trigger: sectionRef.current,
               start: 'top bottom',
               end: 'bottom top',
-              scrub: true,
+              scrub: 0.5,
             },
           }
         );
-        gsap.from('.cta-line-inner, .cta-sub-reveal', {
-          y: 30,
+
+        gsap.fromTo(
+          '.cta-line-inner',
+          { yPercent: 105, opacity: 0.2 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            stagger: 0.12,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top 82%',
+              end: 'center 52%',
+              scrub: 0.5,
+            },
+          }
+        );
+
+        gsap.from('.cta-sub-reveal', {
+          y: 22,
           opacity: 0,
-          stagger: 0.1,
-          duration: 0.75,
+          stagger: 0.08,
+          duration: 0.65,
           ease: 'power3.out',
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: 'top 76%',
+            start: 'top 68%',
             once: true,
           },
         });
@@ -108,14 +142,13 @@ export function FinalCtaSection({ onJoinMovement }: FinalCtaSectionProps) {
   return (
     <section
       ref={sectionRef}
-      className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden bg-[#080808] py-28"
+      className="relative flex min-h-[82svh] w-full items-center justify-center overflow-x-clip overflow-y-hidden bg-[#080808] py-24 lg:min-h-[100svh] lg:py-28"
     >
-      {/* Expanding Aperture Background */}
       <div
         ref={apertureRef}
-        className="pointer-events-none absolute inset-0 overflow-hidden will-change-[clip-path]"
+        className="gpu-layer pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div ref={bgRef} className="h-full w-full will-change-transform">
+        <div ref={bgRef} className="gpu-layer h-full w-full">
           <SafeImage
             src={IMAGES.strengthFloor}
             alt="IRON CULT empty strength floor illuminated at night"
@@ -129,32 +162,32 @@ export function FinalCtaSection({ onJoinMovement }: FinalCtaSectionProps) {
       </div>
 
       <div className="relative z-10 mx-auto max-w-5xl px-5 text-center sm:px-8">
-        <p className="cta-sub-reveal text-xs font-medium uppercase tracking-[0.16em] text-[#C8FF00]">
+        <p className="cta-sub-reveal text-[11px] font-medium uppercase tracking-[0.16em] text-[#C8FF00] sm:text-xs">
           Indiranagar · Bandra West
         </p>
 
-        <h2 className="font-display-cond mt-5 text-[clamp(3.2rem,8.8vw,8.2rem)] uppercase leading-[0.86] text-[#F4F4F0]">
+        <h2 className="font-display-cond mt-4 text-[clamp(2.8rem,12.5vw,8.2rem)] uppercase leading-[0.87] text-[#F4F4F0] sm:mt-5">
           <span className="block overflow-hidden pb-1">
-            <span className="cta-line-inner block will-change-transform">Your Excuses</span>
+            <span className="cta-line-inner gpu-layer block">Your Excuses</span>
           </span>
           <span className="block overflow-hidden pb-1">
-            <span className="cta-line-inner block will-change-transform">
+            <span className="cta-line-inner gpu-layer block">
               Don&apos;t Lift <span className="text-[#C8FF00]">Weights.</span>
             </span>
           </span>
         </h2>
 
-        <p className="cta-sub-reveal mx-auto mt-6 max-w-lg text-base text-[#D0D0D8] sm:text-xl">
+        <p className="cta-sub-reveal mx-auto mt-5 max-w-lg text-sm text-[#D0D0D8] sm:mt-6 sm:text-xl">
           Take the first step. We&apos;ll take it from here.
         </p>
 
-        <div className="cta-sub-reveal mt-10 flex justify-center">
+        <div className="cta-sub-reveal mt-8 flex justify-center sm:mt-10">
           <MagneticButton
             variant="primary"
             size="lg"
             cursorLabel="JOIN"
             onClick={onJoinMovement}
-            className="px-10 py-4"
+            className="w-full max-w-xs px-8 py-4 sm:w-auto sm:max-w-none sm:px-10"
           >
             <span>Join The Movement</span>
             <ArrowRight className="h-4 w-4" />

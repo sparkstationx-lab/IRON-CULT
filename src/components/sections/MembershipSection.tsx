@@ -63,20 +63,26 @@ export function MembershipSection({ onSelectPlan }: MembershipSectionProps) {
       return () => ctx.revert();
     });
 
-    // Mobile/tablet: clean sequential vertical reveal
+    // Mobile/tablet: Scroll-linked sequential depth scale & lift per card
     mm.add('(max-width: 1023px)', () => {
       const ctx = gsap.context(() => {
-        gsap.from('.pricing-depth-card', {
-          y: 44,
-          opacity: 0,
-          stagger: 0.12,
-          duration: 0.75,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: '.pricing-track',
-            start: 'top 82%',
-            once: true,
-          },
+        gsap.utils.toArray<HTMLElement>('.pricing-depth-card').forEach((card) => {
+          gsap.fromTo(
+            card,
+            { y: 42, scale: 0.93, opacity: 0.3 },
+            {
+              y: 0,
+              scale: 1,
+              opacity: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: card,
+                start: 'top 92%',
+                end: 'top 58%',
+                scrub: 0.45,
+              },
+            }
+          );
         });
       }, sectionRef);
 
@@ -90,17 +96,17 @@ export function MembershipSection({ onSelectPlan }: MembershipSectionProps) {
     <section
       id="membership"
       ref={sectionRef}
-      className="relative bg-[#0B0B0D] py-24 sm:py-32"
+      className="relative overflow-x-clip bg-[#0B0B0D] py-20 sm:py-28 lg:py-32"
     >
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-10">
           {/* Sticky Header Column */}
           <div className="lg:col-span-4">
             <div className="lg:sticky lg:top-28">
               <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#C8FF00]">
                 Membership Plans
               </p>
-              <h2 className="font-display-cond mt-3 text-[clamp(2.8rem,4.6vw,4.5rem)] uppercase text-[#F4F4F0] [text-wrap:balance]">
+              <h2 className="font-display-cond mt-3 text-[clamp(2.5rem,10vw,4.5rem)] uppercase text-[#F4F4F0] [text-wrap:balance] sm:text-[clamp(2.8rem,4.6vw,4.5rem)]">
                 Transparent Rates. Zero Hidden Fees.
               </h2>
               <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#9A9AA2] sm:text-base">
@@ -108,9 +114,8 @@ export function MembershipSection({ onSelectPlan }: MembershipSectionProps) {
                 and full access to calibrated iron from day one.
               </p>
 
-              {/* Billing Toggle */}
               <div
-                className="mt-8 inline-flex shrink-0 items-center border border-white/12 bg-[#111113] p-1"
+                className="mt-7 inline-flex max-w-full shrink-0 items-center border border-white/12 bg-[#111113] p-1 sm:mt-8"
                 role="group"
                 aria-label="Billing frequency"
               >
@@ -138,7 +143,7 @@ export function MembershipSection({ onSelectPlan }: MembershipSectionProps) {
                 </button>
               </div>
 
-              <p className="mt-6 text-xs text-white/45">
+              <p className="mt-5 text-xs text-white/45 sm:mt-6">
                 Prices exclude 18% GST · Cancel monthly plans anytime with 14-day notice.
               </p>
             </div>
@@ -146,7 +151,7 @@ export function MembershipSection({ onSelectPlan }: MembershipSectionProps) {
 
           {/* 3D Depth Pricing Card Deck */}
           <div
-            className="pricing-track grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-8 lg:grid-cols-3 lg:items-stretch"
+            className="pricing-track grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:col-span-8 lg:grid-cols-3 lg:items-stretch"
             style={{ perspective: '1300px' }}
           >
             {PRICING_TIERS.map((tier) => {
@@ -156,9 +161,9 @@ export function MembershipSection({ onSelectPlan }: MembershipSectionProps) {
               return (
                 <div
                   key={tier.id}
-                  className={`pricing-depth-card flex flex-col justify-between p-6 transition-colors will-change-transform sm:p-7 ${
+                  className={`pricing-depth-card gpu-layer flex flex-col justify-between p-6 transition-colors sm:p-7 ${
                     tier.recommended
-                      ? 'z-10 border border-[#C8FF00]/75 bg-[#141510] shadow-[0_30px_80px_rgba(200,255,0,0.08)]'
+                      ? 'z-10 border border-[#C8FF00]/75 bg-[#141510] shadow-[0_24px_64px_rgba(200,255,0,0.08)]'
                       : 'border border-white/10 bg-[#101012]'
                   }`}
                 >

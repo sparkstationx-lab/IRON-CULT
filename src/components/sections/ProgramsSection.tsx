@@ -41,11 +41,9 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
               if (progressRef.current) {
                 progressRef.current.style.transform = `scaleX(${Math.max(0.05, self.progress)})`;
               }
-              const idx = Math.min(
-                PROGRAMS.length - 1,
-                Math.floor(self.progress * PROGRAMS.length)
+              setActiveIdx(
+                Math.min(PROGRAMS.length - 1, Math.floor(self.progress * PROGRAMS.length))
               );
-              setActiveIdx(idx);
             },
           },
         });
@@ -54,12 +52,7 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
           const img = layer.querySelector('img');
           if (idx === 0) {
             if (img) {
-              tl.fromTo(
-                img,
-                { scale: 1.16 },
-                { scale: 1.0, duration: 0.25, ease: 'none' },
-                0
-              );
+              tl.fromTo(img, { scale: 1.16 }, { scale: 1.0, duration: 0.25, ease: 'none' }, 0);
             }
             return;
           }
@@ -67,28 +60,17 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
           const stepStart = (idx - 0.14) / PROGRAMS.length;
           const stepDur = 0.22;
 
-          // Circular camera-iris wipe expanding smoothly outward from the focal point
           tl.fromTo(
             layer,
             { clipPath: 'circle(0% at 68% 50%)' },
-            {
-              clipPath: 'circle(125% at 68% 50%)',
-              duration: stepDur,
-              ease: 'none',
-            },
+            { clipPath: 'circle(125% at 68% 50%)', duration: stepDur, ease: 'none' },
             stepStart
           );
-
           if (img) {
             tl.fromTo(
               img,
               { scale: 1.24, filter: 'brightness(0.55)' },
-              {
-                scale: 1.02,
-                filter: 'brightness(0.88)',
-                duration: stepDur + 0.06,
-                ease: 'none',
-              },
+              { scale: 1.02, filter: 'brightness(0.88)', duration: stepDur + 0.06, ease: 'none' },
               stepStart
             );
           }
@@ -98,24 +80,61 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
       return () => ctx.revert();
     });
 
-    // Mobile/tablet: non-pinned scroll-scrubbed circular iris reveal per card
+    // Mobile/tablet: Scroll-scrubbed circular iris + inner image zoom + text mask reveal
     mm.add('(max-width: 1023px)', () => {
       const ctx = gsap.context(() => {
         gsap.utils.toArray<HTMLElement>('.program-mobile-iris').forEach((card) => {
           const media = card.querySelector('.program-mobile-media');
+          const img = card.querySelector('.program-mobile-img');
+          const copy = card.querySelector('.program-mobile-copy');
+
           if (media) {
             gsap.fromTo(
               media,
-              { clipPath: 'circle(34% at 50% 50%)', scale: 0.96 },
+              { clipPath: 'circle(36% at 50% 50%)' },
               {
                 clipPath: 'circle(100% at 50% 50%)',
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: card,
+                  start: 'top 90%',
+                  end: 'center 52%',
+                  scrub: 0.45,
+                },
+              }
+            );
+          }
+
+          if (img) {
+            gsap.fromTo(
+              img,
+              { scale: 1.18 },
+              {
                 scale: 1,
                 ease: 'none',
                 scrollTrigger: {
                   trigger: card,
-                  start: 'top 88%',
-                  end: 'center 52%',
-                  scrub: true,
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: 0.45,
+                },
+              }
+            );
+          }
+
+          if (copy) {
+            gsap.fromTo(
+              copy,
+              { y: 18, opacity: 0.35 },
+              {
+                y: 0,
+                opacity: 1,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: card,
+                  start: 'top 84%',
+                  end: 'top 56%',
+                  scrub: 0.45,
                 },
               }
             );
@@ -141,32 +160,28 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
   const activeProgram = PROGRAMS[activeIdx] ?? PROGRAMS[0];
 
   return (
-    <section id="programs" ref={sectionRef} className="relative bg-[#0B0B0D]">
+    <section id="programs" ref={sectionRef} className="relative overflow-x-clip bg-[#0B0B0D]">
       {/* Desktop: Pinned Full-Viewport Optical Iris Stage */}
       <div
         ref={pinRef}
         className="relative hidden min-h-[100svh] w-full flex-col justify-between overflow-hidden lg:flex"
       >
-        {/* Full-Bleed Iris-Transitioning Background Stack */}
         <div className="pointer-events-none absolute inset-0 z-0">
           {PROGRAMS.map((program, idx) => (
             <div
               key={program.id}
-              className="program-iris-layer absolute inset-0 overflow-hidden will-change-[clip-path]"
+              className="program-iris-layer gpu-layer absolute inset-0 overflow-hidden"
               style={{
                 zIndex: idx + 1,
                 clipPath:
-                  idx === 0
-                    ? 'circle(125% at 68% 50%)'
-                    : 'circle(0% at 68% 50%)',
+                  idx === 0 ? 'circle(125% at 68% 50%)' : 'circle(0% at 68% 50%)',
               }}
             >
               <SafeImage
                 src={program.image}
                 alt={program.title}
-                className={`h-full w-full object-cover will-change-transform ${program.imageClass}`}
+                className={`h-full w-full object-cover ${program.imageClass}`}
               />
-              {/* Measured atmospheric scrim keeping left index razor sharp */}
               <div
                 aria-hidden="true"
                 className="absolute inset-0 bg-gradient-to-r from-[#080808]/95 via-[#080808]/72 to-[#080808]/32"
@@ -179,7 +194,6 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
           ))}
         </div>
 
-        {/* Top Bar Inside Pinned Stage */}
         <div className="relative z-10 mx-auto flex w-full max-w-[1440px] items-end justify-between px-12 pt-24">
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#C8FF00]">
@@ -199,16 +213,14 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
             <div className="h-[1.5px] w-40 bg-white/15">
               <div
                 ref={progressRef}
-                className="h-full origin-left bg-[#C8FF00] will-change-transform"
+                className="gpu-layer h-full origin-left bg-[#C8FF00]"
                 style={{ transform: 'scaleX(0.16)' }}
               />
             </div>
           </div>
         </div>
 
-        {/* Main Split Interactive Stage */}
         <div className="relative z-10 mx-auto grid w-full max-w-[1440px] grid-cols-12 items-end gap-12 px-12 pb-16">
-          {/* Left: Monumental Program Selector Rail */}
           <div className="col-span-6 divide-y divide-white/12 border-t border-b border-white/12">
             {PROGRAMS.map((program, idx) => {
               const isCurrent = idx === activeIdx;
@@ -218,7 +230,7 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
                   type="button"
                   data-cursor="VIEW"
                   onClick={() => setSelected(program)}
-                  className="group flex w-full items-center justify-between gap-6 py-4 text-left transition-colors focus-visible:outline-none"
+                  className="group flex w-full items-center justify-between gap-6 py-4 text-left focus-visible:outline-none"
                 >
                   <div className="flex items-baseline gap-5">
                     <span
@@ -253,7 +265,6 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
             })}
           </div>
 
-          {/* Right: Active Discipline Dossier */}
           <div className="col-span-6 flex justify-end">
             <div className="w-full max-w-md border border-white/14 bg-[#0B0B0D]/72 p-7 backdrop-blur-md">
               <AnimatePresence mode="wait">
@@ -292,18 +303,18 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
         </div>
       </div>
 
-      {/* Mobile & Tablet: Scroll-Scrubbed Radial Iris Cards */}
-      <div className="mx-auto max-w-[1440px] px-5 py-24 sm:px-8 lg:hidden">
+      {/* Mobile & Tablet: Scroll-Scrubbed Radial Iris + Zoom + Copy Reveal */}
+      <div className="mx-auto max-w-[1440px] px-5 py-20 sm:px-8 sm:py-24 lg:hidden">
         <div className="border-b border-white/10 pb-8">
           <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#C8FF00]">
             Training Programs
           </p>
-          <h2 className="font-display-cond mt-3 text-5xl uppercase text-[#F4F4F0]">
+          <h2 className="font-display-cond mt-3 text-[clamp(2.5rem,10vw,3.8rem)] uppercase text-[#F4F4F0]">
             Built For Specific Outcomes.
           </h2>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="mt-8 grid grid-cols-1 gap-6 sm:mt-10 sm:grid-cols-2">
           {PROGRAMS.map((program) => (
             <button
               key={program.id}
@@ -311,11 +322,11 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
               onClick={() => setSelected(program)}
               className="program-mobile-iris group flex flex-col overflow-hidden border border-white/10 bg-[#111113] text-left"
             >
-              <div className="program-mobile-media relative aspect-[4/3] w-full overflow-hidden will-change-[clip-path,transform]">
+              <div className="program-mobile-media gpu-layer relative aspect-[4/3] w-full overflow-hidden bg-[#0c0c0e]">
                 <SafeImage
                   src={program.image}
                   alt={program.title}
-                  className={`h-full w-full object-cover ${program.imageClass}`}
+                  className={`program-mobile-img gpu-layer h-full w-full object-cover ${program.imageClass}`}
                 />
                 <div
                   aria-hidden="true"
@@ -326,16 +337,16 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
                 </span>
               </div>
 
-              <div className="flex flex-1 flex-col justify-between p-5">
+              <div className="program-mobile-copy gpu-layer flex flex-1 flex-col justify-between p-5">
                 <div>
-                  <h3 className="font-display-cond text-3xl uppercase text-[#F4F4F0]">
+                  <h3 className="font-display-cond text-[2rem] uppercase text-[#F4F4F0] sm:text-3xl">
                     {program.title}
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-[#A8A8B2]">
                     {program.description}
                   </p>
                 </div>
-                <div className="mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3 text-xs text-[#C8FF00]">
+                <div className="mt-4 flex min-h-[36px] items-center justify-between border-t border-white/[0.08] pt-3 text-xs text-[#C8FF00]">
                   <span>{program.frequency}</span>
                   <ArrowUpRight className="h-4 w-4" />
                 </div>
@@ -367,10 +378,10 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 flex h-full w-full max-w-lg flex-col justify-between overflow-y-auto border-l border-white/10 bg-[#0E0E11] p-6 sm:p-8"
+              className="relative z-10 flex h-full w-full max-w-lg flex-col justify-between overflow-y-auto border-l border-white/10 bg-[#0E0E11] p-5 sm:p-8"
             >
               <div>
-                <div className="flex items-center justify-between border-b border-white/10 pb-5">
+                <div className="flex items-center justify-between border-b border-white/10 pb-4">
                   <span className="font-mono text-xs tabular-nums text-[#C8FF00]">
                     Program {selected.index} · {selected.intensity} Intensity
                   </span>
@@ -384,7 +395,7 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
                   </button>
                 </div>
 
-                <div className="mt-6 aspect-[16/9] w-full overflow-hidden bg-[#161619]">
+                <div className="mt-5 aspect-[16/9] w-full overflow-hidden bg-[#161619]">
                   <SafeImage
                     src={selected.image}
                     alt={selected.title}
@@ -394,7 +405,7 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
 
                 <h3
                   id="program-drawer-title"
-                  className="font-display-cond mt-6 text-4xl uppercase text-[#F4F4F0] sm:text-5xl"
+                  className="font-display-cond mt-5 text-4xl uppercase text-[#F4F4F0] sm:text-5xl"
                 >
                   {selected.title}
                 </h3>
@@ -402,7 +413,7 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
                   {selected.description}
                 </p>
 
-                <dl className="mt-6 grid grid-cols-2 gap-4 border-y border-white/10 py-5 text-sm">
+                <dl className="mt-5 grid grid-cols-2 gap-4 border-y border-white/10 py-4 text-sm">
                   <div>
                     <dt className="text-xs text-white/50">Session Duration</dt>
                     <dd className="mt-1 font-mono tabular-nums text-[#F4F4F0]">
@@ -417,11 +428,11 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
                   </div>
                 </dl>
 
-                <div className="mt-6">
+                <div className="mt-5">
                   <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-white/50">
                     What Is Included
                   </h4>
-                  <ul className="mt-4 space-y-3">
+                  <ul className="mt-3 space-y-2.5">
                     {selected.highlights.map((h) => (
                       <li key={h} className="flex items-start gap-3 text-sm text-[#D4D4DC]">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#C8FF00]" />
@@ -431,7 +442,7 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
                   </ul>
                 </div>
 
-                <div className="mt-6 border-t border-white/10 pt-5">
+                <div className="mt-5 border-t border-white/10 pt-4">
                   <p className="text-xs text-white/50">Weekly Split Focus</p>
                   <p className="mt-1.5 text-sm text-[#F4F4F0]">{selected.weeklyFocus}</p>
                 </div>
@@ -444,7 +455,7 @@ export function ProgramsSection({ onBookProgram }: ProgramsSectionProps) {
                   setSelected(null);
                   onBookProgram(title);
                 }}
-                className="mt-8 flex min-h-[50px] w-full items-center justify-center gap-2 bg-[#C8FF00] px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.08em] text-[#080808] transition-colors hover:bg-[#d8ff40]"
+                className="mt-7 flex min-h-[50px] w-full items-center justify-center gap-2 bg-[#C8FF00] px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.08em] text-[#080808] transition-colors hover:bg-[#d8ff40]"
               >
                 <span>Try {selected.title}</span>
                 <ArrowRight className="h-4 w-4" />

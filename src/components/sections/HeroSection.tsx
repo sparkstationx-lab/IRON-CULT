@@ -28,15 +28,17 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
-    const ctx = gsap.context(() => {
-      // Dramatic entrance text mask + subtle image settle zoom-out
+    const mm = gsap.matchMedia();
+
+    // Shared entrance text masking & image settle zoom-out
+    const enterCtx = gsap.context(() => {
       gsap.fromTo(
         bgLayerRef.current,
-        { scale: 1.24, filter: 'brightness(0.45)' },
+        { scale: 1.2, filter: 'brightness(0.5)' },
         {
-          scale: 1.08,
+          scale: 1.06,
           filter: 'brightness(0.82)',
-          duration: 1.45,
+          duration: 1.25,
           ease: 'power3.out',
         }
       );
@@ -44,60 +46,88 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
       gsap.from('.hero-char', {
         yPercent: 118,
         opacity: 0,
-        duration: 1.0,
-        stagger: 0.028,
+        duration: 0.9,
+        stagger: 0.025,
         ease: 'power4.out',
-        delay: 0.14,
+        delay: 0.1,
       });
 
       gsap.from('.hero-fade', {
-        y: 28,
+        y: 22,
         opacity: 0,
-        duration: 0.85,
-        stagger: 0.09,
+        duration: 0.8,
+        stagger: 0.08,
         ease: 'power3.out',
-        delay: 0.55,
+        delay: 0.45,
       });
-
-      // Scroll-controlled hero exit choreography
-      const exitTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 0.6,
-        },
-      });
-
-      // Image zoom-out + downward parallax drift
-      exitTl.fromTo(
-        bgLayerRef.current,
-        { scale: 1.08, yPercent: 0 },
-        { scale: 0.96, yPercent: 18, ease: 'none', immediateRender: false },
-        0
-      );
-
-      // Shutter frame recession on exit
-      exitTl.fromTo(
-        frameRef.current,
-        { clipPath: 'inset(0% 0% 0% 0%)' },
-        { clipPath: 'inset(4% 3% 8% 3%)', opacity: 0.42, ease: 'none' },
-        0
-      );
-
-      // Kinetic opposing split typography on scroll
-      exitTl.to(line0Ref.current, { xPercent: -10, ease: 'none' }, 0);
-      exitTl.to(line1Ref.current, { xPercent: 12, ease: 'none' }, 0);
-
-      // Foreground lift & fade out
-      exitTl.to(
-        contentRef.current,
-        { yPercent: -22, opacity: 0, ease: 'none' },
-        0
-      );
     }, sectionRef);
 
-    return () => ctx.revert();
+    // Desktop full shutter exit + wide opposing shear
+    mm.add('(min-width: 1024px)', () => {
+      const ctx = gsap.context(() => {
+        const exitTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.6,
+          },
+        });
+
+        exitTl.fromTo(
+          bgLayerRef.current,
+          { scale: 1.06, yPercent: 0 },
+          { scale: 0.96, yPercent: 18, ease: 'none', immediateRender: false },
+          0
+        );
+        exitTl.fromTo(
+          frameRef.current,
+          { clipPath: 'inset(0% 0% 0% 0%)' },
+          { clipPath: 'inset(4% 3% 8% 3%)', opacity: 0.42, ease: 'none' },
+          0
+        );
+        exitTl.to(line0Ref.current, { xPercent: -10, ease: 'none' }, 0);
+        exitTl.to(line1Ref.current, { xPercent: 12, ease: 'none' }, 0);
+        exitTl.to(contentRef.current, { yPercent: -22, opacity: 0, ease: 'none' }, 0);
+      }, sectionRef);
+      return () => ctx.revert();
+    });
+
+    // Mobile lightweight GPU-safe exit parallax, gentle shutter, tight shear (no 360px overflow)
+    mm.add('(max-width: 1023px)', () => {
+      const ctx = gsap.context(() => {
+        const exitTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.45,
+          },
+        });
+
+        exitTl.fromTo(
+          bgLayerRef.current,
+          { scale: 1.06, yPercent: 0 },
+          { scale: 0.98, yPercent: 12, ease: 'none', immediateRender: false },
+          0
+        );
+        exitTl.fromTo(
+          frameRef.current,
+          { clipPath: 'inset(0% 0% 0% 0%)' },
+          { clipPath: 'inset(2% 2% 5% 2%)', opacity: 0.55, ease: 'none' },
+          0
+        );
+        exitTl.to(line0Ref.current, { xPercent: -4, ease: 'none' }, 0);
+        exitTl.to(line1Ref.current, { xPercent: 4, ease: 'none' }, 0);
+        exitTl.to(contentRef.current, { yPercent: -14, opacity: 0.08, ease: 'none' }, 0);
+      }, sectionRef);
+      return () => ctx.revert();
+    });
+
+    return () => {
+      enterCtx.revert();
+      mm.revert();
+    };
   }, []);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
@@ -115,35 +145,32 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
       id="hero"
       ref={sectionRef}
       onMouseMove={handleMouseMove}
-      className="relative flex min-h-[100svh] w-full flex-col justify-end overflow-hidden bg-[#080808] pt-24 pb-10 sm:pb-14"
+      className="relative flex min-h-[100svh] w-full flex-col justify-end overflow-x-clip overflow-y-hidden bg-[#080808] pt-20 pb-8 sm:pt-24 sm:pb-14"
     >
-      {/* Clipped shutter frame that recedes smoothly as user scrolls */}
+      {/* Clipped shutter frame */}
       <div
         ref={frameRef}
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden will-change-transform"
+        className="gpu-layer pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        {/* Background photo with cinematic zoom-out & parallax */}
-        <div ref={bgLayerRef} className="h-full w-full will-change-transform">
+        <div ref={bgLayerRef} className="gpu-layer h-full w-full">
           <SafeImage
             src={IMAGES.heroLift}
             alt="Athlete lifting a heavy chalked Olympic barbell inside IRON CULT"
-            loading="eager"
-            className="h-full w-full object-cover object-[52%_30%] contrast-[1.1]"
+            priority
+            className="h-full w-full object-cover object-[52%_28%] contrast-[1.1]"
           />
         </div>
-
-        {/* Measured contrast scrims */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/42 to-[#080808]/40"
+          className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/45 to-[#080808]/40"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#080808]/88 via-[#080808]/30 to-transparent"
+          className="absolute inset-0 bg-gradient-to-r from-[#080808]/88 via-[#080808]/32 to-transparent"
         />
       </div>
 
-      {/* Desktop Mouse-Following Interactive Spotlight */}
+      {/* Desktop spotlight */}
       <div
         ref={spotlightRef}
         aria-hidden="true"
@@ -153,32 +180,32 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
       {/* Film grain */}
       <div
         aria-hidden="true"
-        className="cinema-grain pointer-events-none absolute inset-0 z-[3] opacity-60"
+        className="cinema-grain pointer-events-none absolute inset-0 z-[3] opacity-55"
       />
 
-      {/* Foreground Copy & Kinetic Split Headline */}
+      {/* Main Content Foreground */}
       <div
         ref={contentRef}
-        className="relative z-10 mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12 will-change-transform"
+        className="gpu-layer relative z-10 mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12"
       >
         <div className="max-w-5xl">
-          <p className="hero-fade mb-4 flex items-center gap-2.5 text-xs font-medium uppercase tracking-[0.14em] text-[#C8FF00]">
+          <p className="hero-fade mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#C8FF00] sm:mb-4 sm:text-xs sm:tracking-[0.14em]">
             <span>Private Strength Sanctuary</span>
             <span aria-hidden="true" className="text-white/30">·</span>
             <span className="text-white/75">Bengaluru & Mumbai</span>
           </p>
 
-          <h1 className="font-display-cond text-[clamp(4.4rem,12.2vw,11rem)] uppercase leading-[0.85] tracking-[-0.02em] text-[#F4F4F0]">
+          <h1 className="font-display-cond overflow-hidden text-[clamp(3.6rem,16vw,11rem)] uppercase leading-[0.85] tracking-[-0.02em] text-[#F4F4F0] sm:text-[clamp(4.4rem,12.2vw,11rem)]">
             {HEADLINE_LINES.map((line, lineIdx) => (
               <span
                 key={line}
                 ref={lineIdx === 0 ? line0Ref : line1Ref}
-                className="block overflow-hidden pb-1 will-change-transform"
+                className="gpu-layer block overflow-hidden pb-1"
               >
                 {line.split('').map((char, charIdx) => (
                   <span
                     key={`${lineIdx}-${charIdx}`}
-                    className={`hero-char inline-block will-change-transform ${
+                    className={`hero-char inline-block ${
                       line === 'BORN.' && char === '.' ? 'text-[#C8FF00]' : ''
                     }`}
                   >
@@ -189,17 +216,18 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
             ))}
           </h1>
 
-          <p className="hero-fade mt-5 max-w-xl text-base leading-relaxed text-[#C8C8CF] sm:mt-7 sm:text-xl">
+          <p className="hero-fade mt-4 max-w-xl text-sm leading-relaxed text-[#C8C8CF] sm:mt-7 sm:text-xl">
             Your limits are just the beginning. Precision barbell coaching, architectural
             iron floors, and contrast recovery built for relentless progress.
           </p>
 
-          <div className="hero-fade mt-8 flex flex-wrap items-center gap-4 sm:mt-10">
+          <div className="hero-fade mt-7 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
             <MagneticButton
               variant="primary"
               size="lg"
               cursorLabel="START"
               onClick={onStartJourney}
+              className="w-full sm:w-auto"
             >
               <span>Start Your Journey</span>
               <ArrowRight className="h-4 w-4" />
@@ -209,6 +237,7 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
               size="lg"
               cursorLabel="TOUR"
               onClick={onExploreGym}
+              className="w-full sm:w-auto"
             >
               <span>Explore The Gym</span>
             </MagneticButton>
@@ -216,13 +245,13 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
         </div>
 
         {/* Quiet Editorial Bottom Anchor Strip */}
-        <div className="hero-fade mt-14 flex flex-col justify-between gap-4 border-t border-white/12 pt-5 text-xs text-white/60 sm:mt-20 sm:flex-row sm:items-center">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="text-[#F4F4F0]">Calibrated Eleiko & Custom Steel</span>
+        <div className="hero-fade mt-10 flex flex-col justify-between gap-3 border-t border-white/12 pt-4 text-[11px] text-white/60 sm:mt-20 sm:flex-row sm:items-center sm:pt-5 sm:text-xs">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 sm:gap-x-3">
+            <span className="text-[#F4F4F0]">Calibrated Steel</span>
             <span aria-hidden="true" className="text-white/25">·</span>
-            <span>8 °C Cold Plunge & Cedar Sauna</span>
+            <span>8 °C Cold Plunge & Sauna</span>
             <span aria-hidden="true" className="text-white/25">·</span>
-            <span>Memberships from ₹999/month</span>
+            <span>From ₹999/mo</span>
           </div>
           <a
             href="#philosophy"
@@ -230,7 +259,7 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
               e.preventDefault();
               document.getElementById('philosophy')?.scrollIntoView({ behavior: 'smooth' });
             }}
-            className="inline-flex items-center gap-2 whitespace-nowrap text-xs font-medium uppercase tracking-[0.08em] text-white/75 transition-colors hover:text-[#C8FF00]"
+            className="inline-flex items-center gap-2 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.08em] text-white/75 transition-colors hover:text-[#C8FF00] sm:text-xs"
           >
             <span>Scroll to explore</span>
             <ArrowDown className="h-3.5 w-3.5" />
