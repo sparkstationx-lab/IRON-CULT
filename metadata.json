@@ -1,0 +1,6 @@
+{
+  "name": "IRON CULT",
+  "description": "Premium dark luxury strength training and athletic performance gym featuring cinematic scroll-based storytelling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
