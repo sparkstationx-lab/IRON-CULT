@@ -62,7 +62,6 @@ export function Footer({ onNavigate, onJoinClick }: FooterProps) {
             </h3>
             <ul className="mt-5 space-y-3 text-sm text-[#C4C4CC]">
               {[
-                ['philosophy', 'Philosophy'],
                 ['programs', 'Programs'],
                 ['facilities', 'Facilities'],
                 ['results', 'Results'],

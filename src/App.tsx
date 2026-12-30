@@ -9,7 +9,6 @@ import { FacilitiesSection } from './components/sections/FacilitiesSection';
 import { FinalCtaSection } from './components/sections/FinalCtaSection';
 import { HeroSection } from './components/sections/HeroSection';
 import { MembershipSection } from './components/sections/MembershipSection';
-import { PhilosophySection } from './components/sections/PhilosophySection';
 import { ProgramsSection } from './components/sections/ProgramsSection';
 import { ResultsSection } from './components/sections/ResultsSection';
 import { TestimonialsSection } from './components/sections/TestimonialsSection';
@@ -19,7 +18,7 @@ import { JoinModal } from './components/ui/JoinModal';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const OBSERVED_SECTIONS = ['hero', 'philosophy', 'programs', 'facilities', 'results', 'membership'];
+const OBSERVED_SECTIONS = ['hero', 'programs', 'facilities', 'results', 'membership'];
 
 export default function App() {
   const lenisRef = useRef<Lenis | null>(null);
@@ -143,8 +142,6 @@ export default function App() {
             onStartJourney={() => navigateTo('membership')}
             onExploreGym={() => navigateTo('facilities')}
           />
-
-          <PhilosophySection />
 
           <ProgramsSection
             onBookProgram={(title) =>

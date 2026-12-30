@@ -254,10 +254,10 @@ export function HeroSection({ onStartJourney, onExploreGym }: HeroSectionProps) 
             <span>From ₹999/mo</span>
           </div>
           <a
-            href="#philosophy"
+            href="#programs"
             onClick={(e) => {
               e.preventDefault();
-              document.getElementById('philosophy')?.scrollIntoView({ behavior: 'smooth' });
+              document.getElementById('programs')?.scrollIntoView({ behavior: 'smooth' });
             }}
             className="inline-flex items-center gap-2 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.08em] text-white/75 transition-colors hover:text-[#C8FF00] sm:text-xs"
           >
